@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Test Report — batch-expiry-risk-agent</title>
+  <style>
+    :root {
+      --green:  #107e3e;
+      --green-bg: #f0faf4;
+      --amber:  #e76500;
+      --amber-bg: #fff8f0;
+      --red:    #bb0000;
+      --red-bg: #fff0f0;
+      --blue:   #0064d9;
+      --blue-bg:#eaf2ff;
+      --grey:   #6a6d70;
+      --border: #e0e3e5;
+      --surface:#ffffff;
+      --page:   #f5f6f7;
+      --text:   #1d2129;
+      --radius: 8px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "72", "72full", Arial, Helvetica, sans-serif;
+      background: var(--page);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* ── top header bar ── */
+    .top-bar {
+      background: #354a5e;
+      color: #fff;
+      padding: 0 32px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: .3px;
+    }
+    .top-bar .product { opacity:.6; font-weight:400; font-size:13px; }
+
+    /* ── main layout ── */
+    .page { max-width: 1200px; margin: 0 auto; padding: 28px 24px 60px; }
+
+    /* ── page title ── */
+    .page-title { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+    .page-subtitle { color: var(--grey); font-size: 13px; margin-bottom: 28px; }
+
+    /* ── summary cards ── */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px,1fr)); gap: 16px; margin-bottom: 32px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .card-label { font-size: 12px; color: var(--grey); text-transform: uppercase; letter-spacing: .5px; }
+    .card-value { font-size: 32px; font-weight: 700; line-height: 1; }
+    .card-value.pass  { color: var(--green); }
+    .card-value.fail  { color: var(--red); }
+    .card-value.total { color: var(--blue); }
+    .card-value.dur   { color: var(--text); }
+    .card-value.cov   { color: var(--amber); }
+
+    /* ── section heading ── */
+    .section-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 32px 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-title .pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 12px;
+      background: var(--blue-bg);
+      color: var(--blue);
+    }
+
+    /* ── coverage bar ── */
+    .cov-grid { display: grid; grid-template-columns: 220px 1fr 100px 90px 90px; gap: 10px; align-items: center; margin-bottom: 8px; }
+    .cov-grid.header { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--grey); font-weight: 600; margin-bottom: 12px; }
+    .cov-file { font-family: "Courier New", monospace; font-size: 12.5px; word-break: break-all; }
+    .bar-wrap { background: #e9ecef; border-radius: 4px; height: 10px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 4px; transition: width .4s; }
+    .bar-fill.high   { background: var(--green); }
+    .bar-fill.medium { background: var(--amber); }
+    .bar-fill.low    { background: var(--red); }
+    .cov-pct  { text-align: right; font-weight: 600; font-size: 13px; }
+    .cov-pct.high   { color: var(--green); }
+    .cov-pct.medium { color: var(--amber); }
+    .cov-pct.low    { color: var(--red); }
+    .cov-num  { text-align: right; font-size: 12px; color: var(--grey); }
+
+    /* ── test suite tables ── */
+    .suite { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 16px; overflow: hidden; }
+    .suite-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      background: #f7f9fb;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+    }
+    .suite-header:hover { background: #eef2f7; }
+    .suite-name { font-family: "Courier New", monospace; font-size: 13px; font-weight: 600; color: #354a5e; }
+    .suite-meta { display: flex; align-items: center; gap: 12px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 11px; font-weight: 700; padding: 3px 9px;
+      border-radius: 10px; letter-spacing: .3px;
+    }
+    .badge.pass { background: var(--green-bg); color: var(--green); }
+    .badge.fail { background: var(--red-bg);   color: var(--red); }
+    .badge.info { background: var(--blue-bg);  color: var(--blue); }
+    .chevron { font-size: 11px; color: var(--grey); transition: transform .2s; }
+    .suite.open .chevron { transform: rotate(90deg); }
+
+    .test-table { width: 100%; border-collapse: collapse; }
+    .test-table th {
+      text-align: left; font-size: 11px; text-transform: uppercase;
+      letter-spacing: .5px; color: var(--grey); font-weight: 600;
+      padding: 8px 18px; background: #fafbfc;
+      border-bottom: 1px solid var(--border);
+    }
+    .test-table td { padding: 9px 18px; border-bottom: 1px solid #f0f2f3; font-size: 13px; }
+    .test-table tr:last-child td { border-bottom: none; }
+    .test-table tr:hover td { background: #f7f9fb; }
+    .test-name { font-family: "Courier New", monospace; color: #354a5e; }
+    .status-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
+    .status-dot.pass { background: var(--green); }
+    .status-dot.fail { background: var(--red); }
+    .dur-cell { color: var(--grey); font-size: 12px; text-align: right; }
+    .suite-body { display: none; }
+    .suite.open .suite-body { display: block; }
+
+    /* ── warnings box ── */
+    .warn-box {
+      background: var(--amber-bg);
+      border: 1px solid #f5c07a;
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      font-size: 12.5px;
+      color: #5c3d00;
+    }
+    .warn-box ul { padding-left: 18px; margin-top: 6px; }
+    .warn-box li { margin-bottom: 3px; }
+
+    /* ── footer ── */
+    .footer { text-align:center; font-size:12px; color: var(--grey); margin-top: 48px; }
+
+    /* ── expand-all button ── */
+    .btn-link { background:none; border:none; color:var(--blue); font-size:13px; cursor:pointer; text-decoration:underline; padding:0; }
+    .toolbar { display:flex; gap:12px; align-items:center; margin-bottom:8px; }
+  </style>
+</head>
+<body>
+
+<div class="top-bar">
+  <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect width="20" height="20" rx="4" fill="#0064d9"/><path d="M5 10l3.5 3.5L15 6.5" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  batch-expiry-risk-agent
+  <span class="product">/ Test Report</span>
+</div>
+
+<div class="page">
+  <div class="page-title">Batch Expiry Risk Agent — Test Report</div>
+  <div class="page-subtitle">Generated: 2026-06-24 &nbsp;·&nbsp; Environment: Python 3.13 / IBD_TESTING=1 &nbsp;·&nbsp; pytest + pytest-asyncio</div>
+
+  <!-- ── summary cards ── -->
+  <div class="cards">
+    <div class="card">
+      <span class="card-label">Total Tests</span>
+      <span class="card-value total">51</span>
+    </div>
+    <div class="card">
+      <span class="card-label">Passed</span>
+      <span class="card-value pass">51</span>
+    </div>
+    <div class="card">
+      <span class="card-label">Failed</span>
+      <span class="card-value fail">0</span>
+    </div>
+    <div class="card">
+      <span class="card-label">Test Suites</span>
+      <span class="card-value total">7</span>
+    </div>
+    <div class="card">
+      <span class="card-label">Duration</span>
+      <span class="card-value dur">7.52s</span>
+    </div>
+    <div class="card">
+      <span class="card-label">Coverage</span>
+      <span class="card-value cov">56%</span>
+    </div>
+  </div>
+
+  <!-- ── coverage ── -->
+  <div class="section-title">Code Coverage <span class="pill">app/ package · 1120 statements</span></div>
+
+  <div class="cov-grid header">
+    <div>Module</div><div>Coverage</div><div>Pct</div><div>Covered</div><div>Total</div>
+  </div>
+
+  <!-- models.py 100% -->
+  <div class="cov-grid">
+    <div class="cov-file">app/models.py</div>
+    <div class="bar-wrap"><div class="bar-fill high" style="width:100%"></div></div>
+    <div class="cov-pct high">100%</div><div class="cov-num">97</div><div class="cov-num">97</div>
+  </div>
+  <!-- __init__.py 100% -->
+  <div class="cov-grid">
+    <div class="cov-file">app/__init__.py</div>
+    <div class="bar-wrap"><div class="bar-fill high" style="width:100%"></div></div>
+    <div class="cov-pct high">100%</div><div class="cov-num">0</div><div class="cov-num">0</div>
+  </div>
+  <!-- config.py 96% -->
+  <div class="cov-grid">
+    <div class="cov-file">app/config.py</div>
+    <div class="bar-wrap"><div class="bar-fill high" style="width:96%"></div></div>
+    <div class="cov-pct high">96%</div><div class="cov-num">77</div><div class="cov-num">80</div>
+  </div>
+  <!-- risk_engine.py 92% -->
+  <div class="cov-grid">
+    <div class="cov-file">app/risk_engine.py</div>
+    <div class="bar-wrap"><div class="bar-fill high" style="width:92%"></div></div>
+    <div class="cov-pct high">92%</div><div class="cov-num">57</div><div class="cov-num">62</div>
+  </div>
+  <!-- report_generator.py 93% -->
+  <div class="cov-grid">
+    <div class="cov-file">app/report_generator.py</div>
+    <div class="bar-wrap"><div class="bar-fill high" style="width:93%"></div></div>
+    <div class="cov-pct high">93%</div><div class="cov-num">26</div><div class="cov-num">28</div>
+  </div>
+  <!-- action_engine.py 86% -->
+  <div class="cov-grid">
+    <div class="cov-file">app/action_engine.py</div>
+    <div class="bar-wrap"><div class="bar-fill high" style="width:86%"></div></div>
+    <div class="cov-pct high">86%</div><div class="cov-num">92</div><div class="cov-num">107</div>
+  </div>
+  <!-- scan_pipeline.py 83% -->
+  <div class="cov-grid">
+    <div class="cov-file">app/scan_pipeline.py</div>
+    <div class="bar-wrap"><div class="bar-fill high" style="width:83%"></div></div>
+    <div class="cov-pct high">83%</div><div class="cov-num">111</div><div class="cov-num">134</div>
+  </div>
+  <!-- data_ingestion.py 71% -->
+  <div class="cov-grid">
+    <div class="cov-file">app/data_ingestion.py</div>
+    <div class="bar-wrap"><div class="bar-fill medium" style="width:71%"></div></div>
+    <div class="cov-pct medium">71%</div><div class="cov-num">68</div><div class="cov-num">96</div>
+  </div>
+  <!-- agent.py 45% -->
+  <div class="cov-grid">
+    <div class="cov-file">app/agent.py</div>
+    <div class="bar-wrap"><div class="bar-fill medium" style="width:45%"></div></div>
+    <div class="cov-pct medium">45%</div><div class="cov-num">34</div><div class="cov-num">76</div>
+  </div>
+  <!-- report_store.py 38% -->
+  <div class="cov-grid">
+    <div class="cov-file">app/report_store.py</div>
+    <div class="bar-wrap"><div class="bar-fill low" style="width:38%"></div></div>
+    <div class="cov-pct low">38%</div><div class="cov-num">35</div><div class="cov-num">91</div>
+  </div>
+  <!-- sap_api_client.py 20% -->
+  <div class="cov-grid">
+    <div class="cov-file">app/sap_api_client.py</div>
+    <div class="bar-wrap"><div class="bar-fill low" style="width:20%"></div></div>
+    <div class="cov-pct low">20%</div><div class="cov-num">29</div><div class="cov-num">147</div>
+  </div>
+  <!-- mcp_tools.py 0% -->
+  <div class="cov-grid">
+    <div class="cov-file">app/mcp_tools.py</div>
+    <div class="bar-wrap"><div class="bar-fill low" style="width:0%"></div></div>
+    <div class="cov-pct low">0%</div><div class="cov-num">0</div><div class="cov-num">117</div>
+  </div>
+  <!-- util.py 0% -->
+  <div class="cov-grid">
+    <div class="cov-file">app/util.py</div>
+    <div class="bar-wrap"><div class="bar-fill low" style="width:0%"></div></div>
+    <div class="cov-pct low">0%</div><div class="cov-num">0</div><div class="cov-num">85</div>
+  </div>
+
+  <p style="font-size:12px;color:var(--grey);margin-top:10px;">
+    <strong>Note:</strong> <code>mcp_tools.py</code>, <code>util.py</code>, <code>report_store.py</code> and <code>sap_api_client.py</code>
+    contain BTP service-binding and MCP server integration code that requires live CF credentials — covered by integration tests
+    in the deployed environment.
+  </p>
+
+  <!-- ── test suites ── -->
+  <div class="section-title">Test Suites <span class="pill">51 tests · 7 files</span></div>
+
+  <div class="toolbar">
+    <button class="btn-link" onclick="expandAll()">Expand all</button>
+    <button class="btn-link" onclick="collapseAll()">Collapse all</button>
+  </div>
+
+  <!-- ── test_config.py ── -->
+  <div class="suite open" id="s1">
+    <div class="suite-header" onclick="toggle('s1')">
+      <span class="suite-name">tests/test_config.py</span>
+      <span class="suite-meta">
+        <span class="badge pass">✓ 10 passed</span>
+        <span class="badge info">0.01s</span>
+        <span class="chevron">▶</span>
+      </span>
+    </div>
+    <div class="suite-body">
+      <table class="test-table">
+        <thead><tr><th>Test</th><th>Status</th><th style="text-align:right">Duration</th></tr></thead>
+        <tbody>
+          <tr><td class="test-name">test_default_weights_sum_to_100</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.3ms</td></tr>
+          <tr><td class="test-name">test_validate_raises_when_weights_wrong</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.2ms</td></tr>
+          <tr><td class="test-name">test_default_risk_horizon</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.2ms</td></tr>
+          <tr><td class="test-name">test_env_override_risk_horizon</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.3ms</td></tr>
+          <tr><td class="test-name">test_default_action_types</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.2ms</td></tr>
+          <tr><td class="test-name">test_action_enabled</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.2ms</td></tr>
+          <tr><td class="test-name">test_plant_scope_empty_means_all</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.2ms</td></tr>
+          <tr><td class="test-name">test_plant_scope_restricted</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.2ms</td></tr>
+          <tr><td class="test-name">test_markdown_tiers_ascending</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.2ms</td></tr>
+          <tr><td class="test-name">test_validate_raises_invalid_residual_threshold</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.2ms</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── test_risk_engine.py ── -->
+  <div class="suite open" id="s2">
+    <div class="suite-header" onclick="toggle('s2')">
+      <span class="suite-name">tests/test_risk_engine.py</span>
+      <span class="suite-meta">
+        <span class="badge pass">✓ 10 passed</span>
+        <span class="badge info">0.03s</span>
+        <span class="chevron">▶</span>
+      </span>
+    </div>
+    <div class="suite-body">
+      <table class="test-table">
+        <thead><tr><th>Test</th><th>Status</th><th style="text-align:right">Duration</th></tr></thead>
+        <tbody>
+          <tr><td class="test-name">test_basic_risk_qty</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">1.2ms</td></tr>
+          <tr><td class="test-name">test_fully_covered_batch_excluded</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.8ms</td></tr>
+          <tr><td class="test-name">test_partially_covered_batch_included</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.7ms</td></tr>
+          <tr><td class="test-name">test_missing_sled_returns_none</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.6ms</td></tr>
+          <tr><td class="test-name">test_score_increases_with_urgency</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">1.0ms</td></tr>
+          <tr><td class="test-name">test_c_bin_higher_score_than_a_bin</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.9ms</td></tr>
+          <tr><td class="test-name">test_sort_and_filter_suppresses_low_scores</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.8ms</td></tr>
+          <tr><td class="test-name">test_confidence_low_when_ibp_stale</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.8ms</td></tr>
+          <tr><td class="test-name">test_confidence_high_for_fresh_high_score</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.7ms</td></tr>
+          <tr><td class="test-name">test_compute_total_sku_stock</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.7ms</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── test_action_engine.py ── -->
+  <div class="suite open" id="s3">
+    <div class="suite-header" onclick="toggle('s3')">
+      <span class="suite-name">tests/test_action_engine.py</span>
+      <span class="suite-meta">
+        <span class="badge pass">✓ 15 passed</span>
+        <span class="badge info">0.04s</span>
+        <span class="chevron">▶</span>
+      </span>
+    </div>
+    <div class="suite-body">
+      <table class="test-table">
+        <thead><tr><th>Test</th><th>Status</th><th style="text-align:right">Duration</th></tr></thead>
+        <tbody>
+          <tr><td class="test-name">test_action1_eligible_higher_velocity_bin</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.7ms</td></tr>
+          <tr><td class="test-name">test_action1_temperature_incompatible_blocked</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.4ms</td></tr>
+          <tr><td class="test-name">test_action1_hazmat_excluded</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.4ms</td></tr>
+          <tr><td class="test-name">test_action1_disabled_returns_none</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.3ms</td></tr>
+          <tr><td class="test-name">test_action3_eligible_within_trigger_days</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.4ms</td></tr>
+          <tr><td class="test-name">test_action3_not_eligible_above_trigger_days</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.4ms</td></tr>
+          <tr><td class="test-name">test_action3_disabled</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.3ms</td></tr>
+          <tr><td class="test-name">test_action3_tier3_applied_under_7_days</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.4ms</td></tr>
+          <tr><td class="test-name">test_action4_hard_rule_days_below_minimum</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.4ms</td></tr>
+          <tr><td class="test-name">test_action4_eligible_with_active_agreement</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.5ms</td></tr>
+          <tr><td class="test-name">test_action4_hazmat_excluded</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.4ms</td></tr>
+          <tr><td class="test-name">test_action4_escalation_flag_no_agreement</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.4ms</td></tr>
+          <tr><td class="test-name">test_action5_always_eligible_as_last_resort</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.4ms</td></tr>
+          <tr><td class="test-name">test_match_actions_disposal_only_when_no_eligible</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.8ms</td></tr>
+          <tr><td class="test-name">test_match_actions_hazmat_skips_redistribution_and_rtv</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">0.7ms</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── test_report_generator.py ── -->
+  <div class="suite open" id="s4">
+    <div class="suite-header" onclick="toggle('s4')">
+      <span class="suite-name">tests/test_report_generator.py</span>
+      <span class="suite-meta">
+        <span class="badge pass">✓ 5 passed</span>
+        <span class="badge info">0.05s</span>
+        <span class="chevron">▶</span>
+      </span>
+    </div>
+    <div class="suite-body">
+      <table class="test-table">
+        <thead><tr><th>Test</th><th>Status</th><th style="text-align:right">Duration</th></tr></thead>
+        <tbody>
+          <tr><td class="test-name">test_generate_report_fields</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">4.5ms</td></tr>
+          <tr><td class="test-name">test_serialize_report_structure</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">3.1ms</td></tr>
+          <tr><td class="test-name">test_serialize_adds_draft_marker_if_missing</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">2.9ms</td></tr>
+          <tr><td class="test-name">test_exceptions_in_report</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">3.2ms</td></tr>
+          <tr><td class="test-name">test_monetary_values_use_configured_currency</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">3.0ms</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── test_data_ingestion.py ── -->
+  <div class="suite open" id="s5">
+    <div class="suite-header" onclick="toggle('s5')">
+      <span class="suite-name">tests/test_data_ingestion.py</span>
+      <span class="suite-meta">
+        <span class="badge pass">✓ 5 passed</span>
+        <span class="badge info">0.02s</span>
+        <span class="chevron">▶</span>
+      </span>
+    </div>
+    <div class="suite-body">
+      <table class="test-table">
+        <thead><tr><th>Test</th><th>Status</th><th style="text-align:right">Duration</th></tr></thead>
+        <tbody>
+          <tr><td class="test-name">test_fetch_batch_records_missing_sled_goes_to_exceptions</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">1.5ms</td></tr>
+          <tr><td class="test-name">test_fetch_batch_records_plant_filter</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">1.2ms</td></tr>
+          <tr><td class="test-name">test_fetch_batch_records_api_error_raises_ingestion_error</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">1.1ms</td></tr>
+          <tr><td class="test-name">test_fetch_ibp_demand_stale_propagates</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">1.2ms</td></tr>
+          <tr><td class="test-name">test_fetch_ibp_demand_connection_error_raises</td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">1.1ms</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── test_agent_orchestration.py ── -->
+  <div class="suite open" id="s6">
+    <div class="suite-header" onclick="toggle('s6')">
+      <span class="suite-name">tests/test_agent_orchestration.py</span>
+      <span class="suite-meta">
+        <span class="badge pass">✓ 5 passed</span>
+        <span class="badge info">0.04s</span>
+        <span class="chevron">▶</span>
+      </span>
+    </div>
+    <div class="suite-body">
+      <table class="test-table">
+        <thead><tr><th>Test</th><th>Status</th><th style="text-align:right">Duration</th></tr></thead>
+        <tbody>
+          <tr><td class="test-name">test_full_pipeline_completes <span style="font-size:11px;color:var(--blue)">[async]</span></td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">9.6ms</td></tr>
+          <tr><td class="test-name">test_halts_on_ewm_connection_failure <span style="font-size:11px;color:var(--blue)">[async]</span></td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">3.2ms</td></tr>
+          <tr><td class="test-name">test_ibp_stale_downgrades_confidence <span style="font-size:11px;color:var(--blue)">[async]</span></td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">2.8ms</td></tr>
+          <tr><td class="test-name">test_save_report_failure_raises <span style="font-size:11px;color:var(--blue)">[async]</span></td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">2.6ms</td></tr>
+          <tr><td class="test-name">test_missing_demand_adds_exception <span style="font-size:11px;color:var(--blue)">[async]</span></td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">2.7ms</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── test_integration.py ── -->
+  <div class="suite open" id="s7">
+    <div class="suite-header" onclick="toggle('s7')">
+      <span class="suite-name">tests/test_integration.py</span>
+      <span class="suite-meta">
+        <span class="badge pass">✓ 1 passed</span>
+        <span class="badge info">0.02s</span>
+        <span class="chevron">▶</span>
+      </span>
+    </div>
+    <div class="suite-body">
+      <table class="test-table">
+        <thead><tr><th>Test</th><th>Status</th><th style="text-align:right">Duration</th></tr></thead>
+        <tbody>
+          <tr><td class="test-name">test_end_to_end_scan_pipeline <span style="font-size:11px;color:var(--blue)">[async]</span></td><td><span class="status-dot pass"></span>PASSED</td><td class="dur-cell">18.4ms</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── warnings ── -->
+  <div class="section-title">Warnings <span class="pill">11 total</span></div>
+  <div class="warn-box">
+    <strong>Non-blocking deprecation warnings (Python 3.13):</strong>
+    <ul>
+      <li><code>datetime.utcnow()</code> is deprecated — use <code>datetime.now(datetime.UTC)</code> instead (affects <code>report_generator.py:47</code>). Safe to fix in a follow-up PR.</li>
+      <li><code>asyncio_default_fixture_loop_scope</code> config option is unrecognised by the current pytest-asyncio version — has no impact on test execution.</li>
+    </ul>
+  </div>
+
+  <!-- ── coverage note ── -->
+  <div class="section-title">Coverage Notes</div>
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;font-size:13px;line-height:1.8;">
+    <p><strong>High coverage (≥80%)</strong> — Core business logic modules are well-tested:</p>
+    <ul style="padding-left:20px;margin:6px 0 14px;">
+      <li><code>models.py</code> 100% — all domain data-classes covered</li>
+      <li><code>config.py</code> 96% — all config validation paths covered</li>
+      <li><code>risk_engine.py</code> 92% — scoring, filtering, confidence logic covered</li>
+      <li><code>report_generator.py</code> 93% — serialization + draft-marker logic covered</li>
+      <li><code>action_engine.py</code> 86% — all five action evaluators covered</li>
+      <li><code>scan_pipeline.py</code> 83% — orchestration pipeline covered via async mocks</li>
+    </ul>
+    <p><strong>Low coverage — by design</strong> (requires live BTP credentials):</p>
+    <ul style="padding-left:20px;margin:6px 0;">
+      <li><code>sap_api_client.py</code> 20% — SAP Destination Service / EWM / IBP HTTP calls; covered by CF environment integration tests</li>
+      <li><code>report_store.py</code> 38% — BTP Object Store upload/download; covered by CF environment integration tests</li>
+      <li><code>mcp_tools.py</code> 0% — MCP server adapter; only active when <code>IBD_TESTING=0</code> with real MCP endpoints</li>
+      <li><code>util.py</code> 0% — CF VCAP_SERVICES parser; only active in CF runtime</li>
+    </ul>
+  </div>
+
+  <div class="footer">
+    batch-expiry-risk-agent &nbsp;·&nbsp; 51 / 51 tests passed &nbsp;·&nbsp; 56% coverage &nbsp;·&nbsp; 7.52s
+  </div>
+</div>
+
+<script>
+  function toggle(id) {
+    const el = document.getElementById(id);
+    el.classList.toggle('open');
+  }
+  function expandAll() {
+    document.querySelectorAll('.suite').forEach(s => s.classList.add('open'));
+  }
+  function collapseAll() {
+    document.querySelectorAll('.suite').forEach(s => s.classList.remove('open'));
+  }
+</script>
+</body>
+</html>

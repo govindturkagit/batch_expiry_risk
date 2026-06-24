@@ -1,0 +1,48 @@
+apiVersion: asset.sap/v1
+kind: Asset
+
+metadata:
+  name: batch-expiry-risk-agent
+  version: "1.0.0"
+  description: >
+    Python AI agent deployed on SAP BTP Cloud Foundry. Scans SAP EWM batch
+    records and SAP IBP demand forecasts to identify expiry-at-risk inventory,
+    scores and prioritises batches, generates recommended actions and draft
+    artefacts (RTV requests, markdown events, transfer proposals), and persists
+    structured run reports to the shared report store for dashboard consumption.
+    Exposes a /run HTTP endpoint for scheduled and on-demand triggers.
+    NO Joule runtime dependency — standard CF python_buildpack deployment.
+
+type: agent
+
+container:
+  buildPath: .
+  port: 5000
+
+# NOTE: This agent is deployed on BTP Cloud Foundry (python_buildpack), NOT on
+# Joule/AI Launchpad runtime. Health probes below target the agent's own HTTP
+# endpoints rather than the Joule /.well-known/agent.json convention.
+probes:
+  startup:
+    path: /health
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 18
+  liveness:
+    path: /health
+    initialDelaySeconds: 15
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+  readiness:
+    path: /health
+    initialDelaySeconds: 5
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 3
+
+# BTP service bindings — provided at CF deployment time
+# - batch-expiry-objectstore : BTP Object Store (shared with dashboard)
+# - batch-expiry-destination  : BTP Destination Service (EWM on-premise via Cloud Connector)
+# - batch-expiry-aicore       : SAP AI Core service instance (LLM for draft artefacts)
+# - batch-expiry-xsuaa        : XSUAA for /run endpoint auth (shared with dashboard)

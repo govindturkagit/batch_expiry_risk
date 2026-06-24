@@ -1,0 +1,65 @@
+:root {
+  font-family: var(--sapFontFamily, "72", "72full", Arial, Helvetica, sans-serif);
+  background: var(--sapBackgroundColor, #f7f7f7);
+}
+
+body {
+  margin: 0;
+  padding: 0;
+}
+
+/* Risk score colour coding */
+.risk-badge-red {
+  background: var(--sapNegativeColor, #b00);
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-weight: bold;
+  font-size: 0.85rem;
+}
+.risk-badge-amber {
+  background: var(--sapCriticalColor, #e9730c);
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-weight: bold;
+  font-size: 0.85rem;
+}
+.risk-badge-green {
+  background: var(--sapPositiveColor, #107e3e);
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-weight: bold;
+  font-size: 0.85rem;
+}
+
+.draft-box {
+  background: #fff3cd;
+  border: 1px solid #ffc107;
+  border-left: 4px solid #ff8c00;
+  padding: 10px 14px;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  font-family: monospace;
+}
+
+.draft-label {
+  font-weight: bold;
+  color: #b86200;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 4px;
+}
+
+.page-container {
+  padding: 16px 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.section-gap {
+  margin-top: 16px;
+}

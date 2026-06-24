@@ -1,0 +1,92 @@
+{
+  "summary": {
+    "total": 14,
+    "passed": 14,
+    "failed": 0,
+    "score": 100,
+    "coverage": 61.4
+  },
+  "sections": [
+    {
+      "name": "CAP Tests",
+      "marker": "cap_tests",
+      "total": 14,
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0,
+      "score": 100,
+      "tests": [
+        {
+          "name": "markActioned sets actioned=true and actioned_at on a valid item",
+          "outcome": "passed",
+          "duration": 0.022
+        },
+        {
+          "name": "markActioned is idempotent — calling twice does not error",
+          "outcome": "passed",
+          "duration": 0.006
+        },
+        {
+          "name": "markActioned returns 404 for unknown item_id",
+          "outcome": "passed",
+          "duration": 0.004
+        },
+        {
+          "name": "markActioned blocks modification of risk_score (read-only guard)",
+          "outcome": "passed",
+          "duration": 0.004
+        },
+        {
+          "name": "markActioned blocks modification of recommended_actions (read-only guard)",
+          "outcome": "passed",
+          "duration": 0.003
+        },
+        {
+          "name": "assignItem saves assigned_to and assignment_note correctly",
+          "outcome": "passed",
+          "duration": 0.005
+        },
+        {
+          "name": "assignItem clears assignment_note when note is omitted",
+          "outcome": "passed",
+          "duration": 0.005
+        },
+        {
+          "name": "assignItem returns 404 for unknown item_id",
+          "outcome": "passed",
+          "duration": 0.001
+        },
+        {
+          "name": "assignItem rejects when assigned_to is blank or missing",
+          "outcome": "passed",
+          "duration": 0.002
+        },
+        {
+          "name": "upsertReport inserts a new report with items and exceptions",
+          "outcome": "passed",
+          "duration": 0.024
+        },
+        {
+          "name": "upsertReport skips duplicate run_id (idempotent)",
+          "outcome": "passed",
+          "duration": 0.005
+        },
+        {
+          "name": "upsertReport handles a report with no items or exceptions",
+          "outcome": "passed",
+          "duration": 0.004
+        },
+        {
+          "name": "upsertReport maps plants_covered array to comma-separated string",
+          "outcome": "passed",
+          "duration": 0.004
+        },
+        {
+          "name": "upsertReport serialises score_breakdown object to JSON string in DB",
+          "outcome": "passed",
+          "duration": 0.006
+        }
+      ]
+    }
+  ]
+}

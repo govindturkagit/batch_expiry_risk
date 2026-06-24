@@ -1,0 +1,45 @@
+apiVersion: asset.sap/v1
+kind: Asset
+
+metadata:
+  name: batch-expiry-risk-dashboard
+  version: "1.0.0"
+  description: >
+    CAP (Node.js) backend + React/SAP UI5 Web Components frontend deployed on
+    SAP BTP Cloud Foundry. Reads agent run reports from the shared report store
+    and presents a ranked, interactive risk dashboard to warehouse planners and
+    managers. Supports batch detail drill-down, draft artefact review, planner
+    assignment, actioning, exception reporting, and run history.
+    NO Joule runtime dependency — standard CF nodejs_buildpack + staticfile_buildpack.
+
+type: cap-app
+
+components:
+  - name: srv
+    buildPath: .
+    outputPath: gen/srv
+    provides:
+      endpoints:
+        - path: /odata/v4
+          port: 4004
+          protocol: http
+      protocols:
+        - odata-v4
+        - rest
+    port: 4004
+    requires:
+      - name: hdi-container
+
+  - name: hdi-deployer
+    type: hdi-deployer
+    buildPath: .
+    outputPath: gen/db
+    requires:
+      - hdi-container
+    custom:
+      lifecycle: init
+
+# BTP service bindings — provided at CF deployment time
+# - batch-expiry-hdi-container : HANA HDI container for CAP persistence
+# - batch-expiry-objectstore   : BTP Object Store (shared with agent — report source)
+# - batch-expiry-xsuaa         : XSUAA (shared with agent — user auth for dashboard)

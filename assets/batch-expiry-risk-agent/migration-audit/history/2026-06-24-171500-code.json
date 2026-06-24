@@ -1,0 +1,144 @@
+{
+  "schema_version": 2,
+  "agent_dir": "assets/batch-expiry-risk-agent",
+  "state": {
+    "selected_systems": [
+      {
+        "candidate_id": "ewm_onprem",
+        "destination_name": "EWM_ONPREM",
+        "proxy_type": "OnPremise",
+        "response_envelope": "odata_v2",
+        "csrf_required": true
+      },
+      {
+        "candidate_id": "ibp_cloud",
+        "destination_name": "SAP_IBP",
+        "proxy_type": "Internet",
+        "response_envelope": "rest",
+        "csrf_required": false
+      }
+    ],
+    "aicore_destination_name": "aicore",
+    "llm_model_name": "gpt-4o",
+    "runtime_mode": "dual-mode",
+    "client_strategy": "per-system",
+    "file_disposition": {
+      "app/ewm_client.py": "created",
+      "app/ibp_client.py": "created",
+      "app/aicore.py": "created",
+      "app/sap_api_client.py": "edited",
+      "app/agent.py": "edited",
+      "app/agent_executor.py": "edited",
+      "app/main.py": "edited",
+      "manifest.yml": "edited",
+      "Procfile": "created",
+      "runtime.txt": "created",
+      ".cfignore": "created",
+      "requirements.txt": "edited",
+      "requirements-joule.txt": "created",
+      ".coveragerc": "edited",
+      "asset.yaml": "kept-cfignored",
+      "tests/test_ewm_client.py": "created",
+      "tests/test_ibp_client.py": "created"
+    },
+    "deployment": null
+  },
+  "audit_trail": [
+    {
+      "ts": "2026-06-24T17:15:00Z",
+      "phase": "0.1",
+      "kind": "autonomous_decision",
+      "value": "agent_dir = assets/batch-expiry-risk-agent"
+    },
+    {
+      "ts": "2026-06-24T17:15:00Z",
+      "phase": "2.2",
+      "kind": "user_answer",
+      "value": "selected_systems: ewm_onprem/EWM_ONPREM/OnPremise, ibp_cloud/SAP_IBP/Internet; aicore=aicore; model=gpt-4o"
+    },
+    {
+      "ts": "2026-06-24T17:15:00Z",
+      "phase": "2.2a",
+      "kind": "user_answer",
+      "value": "IBP uses BTP Destination; destination_name=SAP_IBP"
+    },
+    {
+      "ts": "2026-06-24T17:15:00Z",
+      "phase": "2.3",
+      "kind": "user_answer",
+      "value": "client_strategy=per-system"
+    },
+    {
+      "ts": "2026-06-24T17:15:00Z",
+      "phase": "3.5",
+      "kind": "autonomous_decision",
+      "value": "runtime_mode=dual-mode"
+    },
+    {
+      "ts": "2026-06-24T17:15:00Z",
+      "phase": "3.1",
+      "kind": "file_op",
+      "value": "created app/ewm_client.py (OData v2, OnPremise)"
+    },
+    {
+      "ts": "2026-06-24T17:15:00Z",
+      "phase": "3.1",
+      "kind": "file_op",
+      "value": "created app/ibp_client.py (REST, Internet, OAuth2)"
+    },
+    {
+      "ts": "2026-06-24T17:15:00Z",
+      "phase": "3.2",
+      "kind": "file_op",
+      "value": "edited app/sap_api_client.py (sync facade, asyncio.run)"
+    },
+    {
+      "ts": "2026-06-24T17:15:00Z",
+      "phase": "3.3",
+      "kind": "file_op",
+      "value": "edited app/agent.py (lazy LLM, dual-mode decorator)"
+    },
+    {
+      "ts": "2026-06-24T17:15:00Z",
+      "phase": "3.4",
+      "kind": "file_op",
+      "value": "edited app/agent_executor.py (MCP gated on JOULE_RUNTIME)"
+    },
+    {
+      "ts": "2026-06-24T17:15:00Z",
+      "phase": "4.1",
+      "kind": "file_op",
+      "value": "created app/aicore.py (lazy gen_ai_hub imports)"
+    },
+    {
+      "ts": "2026-06-24T17:15:00Z",
+      "phase": "4.3",
+      "kind": "file_op",
+      "value": "edited app/main.py (JOULE_RUNTIME gate, application obj)"
+    },
+    {
+      "ts": "2026-06-24T17:15:00Z",
+      "phase": "4.4",
+      "kind": "file_op",
+      "value": "requirements split: CF=requirements.txt (sap-ai-sdk-gen==6.6.0,gunicorn~=22.0); Joule=requirements-joule.txt"
+    },
+    {
+      "ts": "2026-06-24T17:15:00Z",
+      "phase": "4.5",
+      "kind": "file_op",
+      "value": "created manifest.yml,Procfile,runtime.txt,.cfignore"
+    },
+    {
+      "ts": "2026-06-24T17:15:00Z",
+      "phase": "5.5",
+      "kind": "autonomous_decision",
+      "value": "tests=79/79 passed; coverage=56%"
+    },
+    {
+      "ts": "2026-06-24T17:15:00Z",
+      "phase": "5.3",
+      "kind": "file_op",
+      "value": "created tests/test_ewm_client.py (18 tests) and tests/test_ibp_client.py (8 tests)"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+apiVersion: solution.sap/v1
+kind: Solution
+
+metadata:
+  name: batch-expiry-risk-99dc7
+  version: "1.0.0"
+  description: >
+    Proactive batch expiry risk management solution for SAP EWM and SAP IBP.
+    A Python AI agent scans batch records daily, scores expiry risk, and recommends
+    actions (redistribution, markdown, RTV, disposal). A CAP + React dashboard
+    surfaces the ranked risk report to planners for review and approval.
+    Deployed entirely on SAP BTP Cloud Foundry — no Joule runtime dependency.
+
+assets:
+  - ref: ./assets/batch-expiry-risk-agent/asset.yaml
+  - ref: ./assets/batch-expiry-risk-dashboard/asset.yaml

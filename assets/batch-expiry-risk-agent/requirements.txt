@@ -1,0 +1,38 @@
+# Cloud Foundry requirements (python_buildpack)
+# Joule/Kyma runtime uses requirements-joule.txt instead.
+#
+# Removed for CF:
+#   litellm, langchain-litellm  -- pinned click==8.1.8, incompatible with sap-ai-sdk-gen
+#   sap-cloud-sdk               -- Joule-only SDK, not available on CF
+#   click==8.1.8                -- conflicts with sap-ai-sdk-gen's click~=8.3
+#
+# Added for CF:
+#   sap-ai-sdk-gen              -- AI Core LLM via gen_ai_hub (replaces litellm path)
+#   gunicorn + uvicorn[standard]-- production ASGI server (required by manifest start command)
+#
+# Version constraints driven by sap-ai-sdk-gen==6.6.0:
+#   langchain~=1.2.10  (not 1.3.x)
+#   langchain-core     (compatible >=1.3.3)
+#   langgraph<1.2.0    (not 1.2.x)
+
+# Core frameworks
+requests>=2.31.0
+boto3>=1.34.0
+langchain~=1.2.10
+langchain-core>=1.3.3,<2.0.0
+langgraph>=1.1.10,<1.2.0
+a2a-sdk[all]==0.3.22
+fastapi!=0.136.3
+httpx==0.28.1
+python-dotenv==1.2.2
+mcp>=1.0.0
+opentelemetry-instrumentation-starlette
+
+# CF AI Core LLM integration
+sap-ai-sdk-gen==6.6.0
+
+# CF production ASGI server
+gunicorn~=22.0
+uvicorn[standard]~=0.30
+
+google-re2>=1.1.20240702

@@ -1,0 +1,17 @@
+---
+applications:
+  - name: batch-expiry-dashboard-srv
+    memory: 256M
+    disk_quota: 512M
+    buildpacks:
+      - nodejs_buildpack
+    command: node_modules/.bin/cds-serve
+    path: gen/srv
+    services:
+      - batch-expiry-xsuaa
+    env:
+      NODE_ENV: production
+      REPORT_STORE_TYPE: filesystem
+      REPORT_STORE_PATH: /home/vcap/app/reports
+      REPORT_SYNC_INTERVAL_MS: "300000"
+      CDS_CONFIG: '{"requires":{"auth":"dummy"},"folders":{"app":"app"}}'

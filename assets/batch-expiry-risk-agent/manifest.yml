@@ -1,0 +1,60 @@
+---
+# CF manifest for Batch Expiry Risk Agent.
+# The default route is assigned automatically as:
+#   batch-expiry-risk-agent.<default-shared-domain>
+# Override `routes:` only if you need a custom hostname.
+#
+# Deploy: cf push --manifest manifest.yml
+# Set sensitive env vars separately: cf set-env batch-expiry-risk-agent <KEY> <VALUE>
+applications:
+  - name: batch-expiry-risk-agent
+    memory: 512M
+    disk_quota: 1G
+    instances: 1
+    buildpacks:
+      - python_buildpack
+    command: gunicorn --worker-class uvicorn.workers.UvicornWorker --workers 2 --bind 0.0.0.0:${PORT} --chdir app main:application
+    timeout: 180
+    health-check-type: http
+    health-check-http-endpoint: /health
+    services:
+      - proj-vector-destination-service  # BTP Destination Service (resolves EWM_ONPREM, SAP_IBP, aicore)
+      - proj-vector-connectivity-service # Cloud Connector proxy (required for EWM_ONPREM OnPremise)
+      - batch-expiry-xsuaa               # XSUAA (shared with dashboard, secures /run endpoint)
+      # batch-expiry-objectstore not available in this org's marketplace; using filesystem store instead
+    env:
+      # Backend system destination names (configurable without redeploy)
+      EWM_DESTINATION_NAME: "EWM_ONPREM"
+      IBP_DESTINATION_NAME: "SAP_IBP"
+      AICORE_DESTINATION_NAME: "aicore"
+      # Logging
+      LOG_LEVEL: "INFO"
+      # Agent configuration
+      RISK_HORIZON_DAYS: "60"
+      DEMAND_HORIZON_DAYS: "90"
+      RESIDUAL_QTY_THRESHOLD: "0.10"
+      RESIDUAL_QTY_ABSOLUTE: "50"
+      MIN_RISK_QTY: "0"
+      MIN_SCORE_THRESHOLD: "20"
+      W_EXPIRY: "40"
+      W_EXPOSURE: "30"
+      W_VALUE: "20"
+      W_BIN: "10"
+      MIN_SHELF_LIFE_POST_TRANSFER_DAYS: "14"
+      TRANSFER_BUFFER_DAYS: "5"
+      MARKDOWN_ENABLED: "true"
+      MARKDOWN_TRIGGER_DAYS: "30"
+      MARKDOWN_MIN_QTY: "1"
+      MD_TIER_1: "15"
+      MD_TIER_2: "30"
+      MD_TIER_3: "50"
+      RTV_MIN_DAYS_REMAINING: "21"
+      RTV_ESCALATION_THRESHOLD: "5000"
+      IBP_DATA_FRESHNESS_HOURS: "24"
+      HAZMAT_EXCLUDE: "true"
+      CURRENCY: "USD"
+      PLANTS: ""
+      ACTION_TYPES_ENABLED: "1,2,3,4,5"
+      REPORT_STORE_TYPE: "filesystem"
+      # NOTE: JOULE_RUNTIME must NOT be set on CF; leave it unset.
+      # Set AGENT_LLM_MODEL to override the default gpt-4o without redeploying.

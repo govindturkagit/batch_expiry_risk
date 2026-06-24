@@ -1,0 +1,9 @@
+[run]
+omit =
+    app/agent_executor.py
+    app/main.py
+
+[report]
+omit =
+    app/agent_executor.py
+    app/main.py
